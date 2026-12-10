@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 This format is based on Keep a Changelog.
 
+## [1.3.4] - 2026-12-10
+### Fixed
+- Upgrade transitive `protobufjs` to `^7.6.6` to address CVE-2026-137194 and CVE-2026-137193.
+
 ## [1.3.3] - 2026-11-11
 ### Fixed
 - Raise `@aws-sdk/client-*` floor to `^3.1166.0` so the transitive `fast-xml-parser` (pinned to 5.7.3 by `@aws-sdk/xml-builder`) is no longer installed, addressing CVE-2026-126066.
