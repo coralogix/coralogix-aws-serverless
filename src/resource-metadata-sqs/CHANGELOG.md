@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 This format is based on Keep a Changelog.
 
+## [0.4.4] - 2026-12-10
+### Security
+- Upgrade `protobufjs` to `^7.6.6` in the generator to address CVE-2026-137194 and CVE-2026-137193.
+
 ## [0.4.3] - 2026-10-25
 ### Security
 - Upgrade `@grpc/grpc-js` to `^1.14.6` in the generator to address CVE-2026-48068, CVE-2026-48069, CVE-2026-101915 and CVE-2026-101916.
