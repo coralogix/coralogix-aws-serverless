@@ -1,0 +1,14 @@
+name: TW doc review
+
+on:
+  pull_request:
+    paths:
+      - 'src/resource-metadata-sqs/README.md'
+
+jobs:
+  tw-review:
+    uses: coralogix/documentation/.github/workflows/tw-doc-review.yml@master
+    with:
+      doc_paths: 'src/resource-metadata-sqs/README.md'
+      shadow: true
+    secrets: inherit
