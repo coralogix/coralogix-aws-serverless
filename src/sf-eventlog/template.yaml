@@ -15,7 +15,7 @@ Metadata:
       - logs
       - event-log
     HomePageUrl: https://coralogix.com
-    SemanticVersion: 1.1.0
+    SemanticVersion: 1.1.1
     SourceCodeUrl: "https://github.com/coralogix/coralogix-aws-serverless"
   AWS::CloudFormation::Interface:
     ParameterGroups:
