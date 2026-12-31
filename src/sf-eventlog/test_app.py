@@ -65,6 +65,10 @@ class CheckpointTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(app.parse_datetime(value).isoformat(), expected)
 
+    def test_rejects_a_z_that_does_not_end_the_value(self):
+        with self.assertRaises(ValueError):
+            app.parse_datetime("2026-12-01T13:14:15z:30")
+
     def test_first_run_stores_lowercase_z_checkpoints(self):
         saved, deleted, table, _ = self.run_handler(
             [], [record("a", "2026-12-01T00:00:00.000+0000"),

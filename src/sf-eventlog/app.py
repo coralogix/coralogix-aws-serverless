@@ -37,7 +37,9 @@ ALLOWED_EVENT_TYPE = ['API', 'ApexCallout', 'ApexExecution', 'AsyncReportRun', '
   'MetadataApiOperation', 'NamedCredential', 'OneCommerceUsage', 'PackageInstall', 'QueuedExecution', 'PlatformEncryption', 'Report', 'RestApi', 'Sites', 'SearchClick', 'Search', 'TimeBasedWorkflow', 'URI', 'VisualforceRequest', 'WaveChange', 'WaveInteraction', 'WavePerformance']
 def parse_datetime(value):
     # Stored checkpoints end in a lowercase z, which fromisoformat rejects.
-    return datetime.fromisoformat(value.replace('z', '+00:00'))
+    if value.endswith('z'):
+        value = value[:-1] + '+00:00'
+    return datetime.fromisoformat(value)
 
 def lambda_handler(event, context):
     internal_logger.info('Event-log puller lambda - init')
