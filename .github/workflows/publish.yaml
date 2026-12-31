@@ -161,9 +161,12 @@ jobs:
           aws s3 cp \
             "${artifact_uri}" \
             "s3://${AWS_SERVERLESS_BUCKET}-${AWS_DEFAULT_REGION}/${PACKAGE}-${VERSION}.zip"
-          aws s3 cp \
-            "${artifact_uri}" \
-            "s3://${AWS_SERVERLESS_BUCKET}-${AWS_DEFAULT_REGION}/${PACKAGE}.zip"
+          # Older CloudFormation templates load these two unversioned zips and cannot run current packages.
+          if [[ "${PACKAGE}" != "sf-eventlog" && "${PACKAGE}" != "coralogix-reporter" ]]; then
+            aws s3 cp \
+              "${artifact_uri}" \
+              "s3://${AWS_SERVERLESS_BUCKET}-${AWS_DEFAULT_REGION}/${PACKAGE}.zip"
+          fi
 
       - if: ${{ env.TAG_VARIANT == 'alias' && steps.canonical-tag-check.outputs.exists != 'true' }}
         name: Ensure canonical tag
