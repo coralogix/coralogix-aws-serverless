@@ -25,6 +25,11 @@ Use this file when changing published lambda packages under `src/<name>/` or the
 - Both tag forms publish the same package version, but `<name>-v<X.Y.Z>` is the canonical GitHub Release identity.
 - If the bare alias tag is pushed first, the workflow backfills the canonical `<name>-v<X.Y.Z>` tag after successful publish.
 
+## CloudFormation templates for `sf-eventlog` and `coralogix-reporter`
+
+- These two are not synced to [cloudformation-coralogix-aws](https://github.com/coralogix/cloudformation-coralogix-aws). Update their templates there with a pull request, after the release.
+- Their release uploads only `<name>-<X.Y.Z>.zip`; point the template at that key. The unversioned `<name>.zip` stays as it is for older templates.
+
 ## Maintainer Flow
 
 1. Merge the package change to `master`.

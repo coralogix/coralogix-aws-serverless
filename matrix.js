@@ -1,9 +1,5 @@
 [
   {
-    "name": "coralogix-reporter",
-    "path": "src/coralogix-reporter/**"
-  },
-  {
     "name": "lambda-manager",
     "path": "src/lambda-manager/**"
   },
@@ -18,9 +14,5 @@
   {
     "name": "resource-metadata-sqs",
     "path": "src/resource-metadata-sqs/**"
-  },
-  {
-    "name": "sf-eventlog",
-    "path": "src/sf-eventlog/**"
   }
 ]
