@@ -6,7 +6,8 @@ This format is based on Keep a Changelog.
 ## [3.1.3] - 2026-12-31
 ### Fixed
 - `ScheduleEnable=false` now disables the schedule. The rule referenced a misspelled name and stayed enabled.
-- Stop writing report rows and recipient addresses to the function logs. Logs now carry the row count, and email addresses in errors are redacted.
+- Stop writing report rows and email addresses to the function logs and the return value.
+- Failures now report only the stage, the HTTP status and a known error code, because upstream error text can quote the query or report rows.
 - Name the `ApiKey` parameter correctly in the README.
 
 ## [3.1.2] - 2026-10-20

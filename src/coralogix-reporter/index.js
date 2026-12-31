@@ -31,8 +31,22 @@ assert(process.env.coralogix_endpoint, "No Coralogix endpoint!");
 assert(process.env.subject, "No subject!");
 assert(process.env.request_timeout, "No request timeout!");
 
-// SES errors quote the addresses they reject.
-const redactEmails = (text) => String(text).replace(/[^\s<>(),;:"']+@[^\s<>(),;:"']+/g, '<redacted>');
+// Upstream errors can quote the query, report rows or addresses, so a failure reports only
+// the stage, the HTTP status and a code from this list.
+const SAFE_CODES = new Set([
+    'ConnectionError', 'DeserializationError', 'NoLivingConnectionsError', 'ResponseError', 'TimeoutError',
+    'ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT',
+    'AccessDeniedException', 'AccountSuspendedException', 'BadRequestException', 'LimitExceededException',
+    'MailFromDomainNotVerifiedException', 'MessageRejected', 'NotFoundException', 'SendingPausedException',
+    'TooManyRequestsException'
+]);
+
+function safeError(stage, error) {
+    const status = error?.meta?.statusCode ?? error?.$metadata?.httpStatusCode;
+    const code = [error?.code, error?.name].find((value) => SAFE_CODES.has(value));
+    const details = [Number.isInteger(status) && `status ${status}`, code].filter(Boolean);
+    return new Error([`${stage} failed`, ...details].join(', '));
+}
 
 /**
  * @description Lambda function handler
@@ -44,39 +58,39 @@ async function handler(event, context) {
     console.log('Handler started');
     const reportTime = new Date().toISOString();
 
-    console.log('Initializing OpenSearch client');
-    const searchClient = new opensearch.Client({
-        node: process.env.coralogix_endpoint,
-        maxRetries: 3,
-        requestTimeout: process.env.request_timeout,
-        headers: {
-            'Authorization': `Bearer ${process.env.api_key}`
-        }
-    });
-
+    let stage = 'Client setup';
     try {
+        console.log('Initializing OpenSearch client');
+        const searchClient = new opensearch.Client({
+            node: process.env.coralogix_endpoint,
+            maxRetries: 3,
+            requestTimeout: process.env.request_timeout,
+            headers: {
+                'Authorization': `Bearer ${process.env.api_key}`
+            }
+        });
+
         console.log('Configuration:', {
             coralogixEndpoint: process.env.coralogix_endpoint,
             requestTimeout: process.env.request_timeout,
-            sender: process.env.sender,
             region: process.env.AWS_REGION
         });
 
+        stage = 'Query parsing';
+        const query = JSON.parse(process.env.query);
+
         console.log('Executing OpenSearch query');
+        stage = 'OpenSearch query';
         const result = await searchClient.search({
             index: process.env.index,
-            body: JSON.parse(process.env.query)
+            body: query
         });
 
+        stage = 'Response parsing';
         let responseBody;
         if (typeof result.body === 'string') {
-            try {
-                responseBody = JSON.parse(result.body);
-                console.log('Parsed response body aggregations');
-            } catch {
-                // The parser's own message quotes the response, which holds report rows.
-                throw new Error('Failed to parse response body');
-            }
+            responseBody = JSON.parse(result.body);
+            console.log('Parsed response body aggregations');
         } else {
             responseBody = result.body;
         }
@@ -85,6 +99,7 @@ async function handler(event, context) {
         // console.log('Full OpenSearch response:', JSON.stringify(result));
 
         console.log('Converting results to CSV');
+        stage = 'Report generation';
         const csv = await new Promise((resolve, reject) => {
             const templateResult = jmespath.search(responseBody, process.env.template);
             console.log('Rows after JMESPath template:', Array.isArray(templateResult) ? templateResult.length : Number(Boolean(templateResult)));
@@ -107,6 +122,7 @@ async function handler(event, context) {
         });
 
         console.log('Initializing SES client');
+        stage = 'Email delivery';
         const ses = new sesClientModule.SESv2Client({
             region: process.env.AWS_REGION
         });
@@ -115,7 +131,7 @@ async function handler(event, context) {
         });
 
         console.log('Sending email');
-        const info = await transporter.sendMail({
+        await transporter.sendMail({
             from: process.env.sender,
             to: process.env.recipient,
             subject: process.env.subject,
@@ -129,13 +145,11 @@ async function handler(event, context) {
         });
 
         console.log('Email sent successfully');
-        return `Report sent successfully: ${JSON.stringify(info)}`;
+        return 'Report sent successfully';
     } catch (error) {
-        console.error('Error in handler:', redactEmails(error.stack));
-        // A new error, so the runtime's own log of it carries no address either.
-        const redacted = new Error(redactEmails(error.message));
-        redacted.name = error.name;
-        throw redacted;
+        const safe = safeError(stage, error);
+        console.error('Error in handler:', safe.message);
+        throw safe;
     }
 }
 

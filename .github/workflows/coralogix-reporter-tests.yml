@@ -1,0 +1,32 @@
+name: Coralogix Reporter Tests
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'src/coralogix-reporter/**'
+      - '.github/workflows/coralogix-reporter-tests.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'src/coralogix-reporter/**'
+      - '.github/workflows/coralogix-reporter-tests.yml'
+
+jobs:
+  test:
+    name: Check reporter failures keep data private
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        working-directory: src/coralogix-reporter
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run tests
+        working-directory: src/coralogix-reporter
+        run: npm test
