@@ -7,7 +7,6 @@ import urllib.parse as urlparse
 import json, csv
 import os
 from datetime import datetime, timezone, timedelta
-import ciso8601
 from coralogix.handlers import CoralogixLogger
 from coralogix import manager
 import boto3
@@ -36,6 +35,12 @@ TRUE_VALUES = ['True','true']
 ALLOWED_EVENT_TYPE = ['API', 'ApexCallout', 'ApexExecution', 'AsyncReportRun', 'ApexRestApi', 'ApexTrigger', 'ApiTotalUsage', 'AuraRequest', 'ApexUnexpectedException', 'BulkApi', 'BulkApi2', 'ContentDistribution', 'ContentDocumentLink', 'ChangeSetOperation', 'ContentTransfer',
  'CorsViolation', 'Dashboard', 'DocumentAttachmentDownloads', 'ExternalCustomApexCallout', 'ExternalODataCallout', 'FlowExecution', 'KnowledgeArticleView', 'Login', 'LoginAs', 'Logout', 'LightningError', 'LightningInteraction', 'LightningPerformance', 'LightningPageView',
   'MetadataApiOperation', 'NamedCredential', 'OneCommerceUsage', 'PackageInstall', 'QueuedExecution', 'PlatformEncryption', 'Report', 'RestApi', 'Sites', 'SearchClick', 'Search', 'TimeBasedWorkflow', 'URI', 'VisualforceRequest', 'WaveChange', 'WaveInteraction', 'WavePerformance']
+def parse_datetime(value):
+    # Stored checkpoints end in a lowercase z, which fromisoformat rejects.
+    if value.endswith('z'):
+        value = value[:-1] + '+00:00'
+    return datetime.fromisoformat(value)
+
 def lambda_handler(event, context):
     internal_logger.info('Event-log puller lambda - init')
     # Coralogix variables check
@@ -154,13 +159,13 @@ def lambda_handler(event, context):
                 early_end = True
                 break
         last_record = records[early_last_record]
-        new_last_update = ciso8601.parse_datetime(last_record['LogDate'])
+        new_last_update = parse_datetime(last_record['LogDate'])
         # generate an item to update the 'lastUpdate' of id 0
         items_to_add.append({'Id': '0','LogDate': new_last_update.isoformat().replace('+00:00','z')})
         with db_table.batch_writer() as batch:
             for item in items_to_add:
                 # save to db only records that LogDate is equal to lastUpdate
-                if ciso8601.parse_datetime(item['LogDate']) == new_last_update:
+                if parse_datetime(item['LogDate']) == new_last_update:
                     batch.put_item(Item={
                         'id': item['Id'],
                         'lastUpdated': item['LogDate'].replace('+0000','z')
@@ -169,7 +174,7 @@ def lambda_handler(event, context):
         items_to_delete = []
         for record in db_response['Items']:
             if record['id'] != '0':
-                if ciso8601.parse_datetime(record['lastUpdated']) < new_last_update:
+                if parse_datetime(record['lastUpdated']) < new_last_update:
                     items_to_delete.append(record['id'])
         with db_table.batch_writer() as batch:
             for item in items_to_delete:

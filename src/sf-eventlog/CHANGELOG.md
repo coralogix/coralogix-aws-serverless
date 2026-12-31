@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 This format is based on Keep a Changelog.
 
+## [1.1.1] - 2026-12-31
+### Fixed
+- Parse timestamps with the standard library instead of `ciso8601`, a compiled package that was built for x86_64 only, so the `arm64` option could not import the function.
+
 ## [1.1.0] - 2026-08-11
 ### Changed
 - Send to the regional Coralogix domains (`ingress.<region>.coralogix.com`) instead of the legacy per-region domains.
