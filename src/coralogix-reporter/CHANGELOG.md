@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 This format is based on Keep a Changelog.
 
+## [3.1.3] - 2026-12-31
+### Fixed
+- `ScheduleEnable=false` now disables the schedule. The rule referenced a misspelled name and stayed enabled.
+- Stop writing report rows and recipient addresses to the function logs. Logs now carry the row count, and email addresses in errors are redacted.
+- Name the `ApiKey` parameter correctly in the README.
+
 ## [3.1.2] - 2026-10-20
 ### Fixed
 - Upgrade `nodemailer` to `^10.1.7` to address GHSA-6vj9-mwq6-2f5v, GHSA-8vvx-rff5-p5rq and GHSA-v53p-9fqp-m79j. nodemailer 10 requires Node.js 20 or newer; the function runs on `nodejs24.x`.

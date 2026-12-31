@@ -6,7 +6,7 @@
  * @link        https://coralogix.com/
  * @copyright   Coralogix Ltd.
  * @licence     Apache-2.0
- * @version     3.1.1
+ * @version     3.1.3
  * @since       1.0.0
  */
 
@@ -30,6 +30,9 @@ assert(process.env.recipient, "No recipient sender!");
 assert(process.env.coralogix_endpoint, "No Coralogix endpoint!");
 assert(process.env.subject, "No subject!");
 assert(process.env.request_timeout, "No request timeout!");
+
+// SES errors quote the addresses they reject.
+const redactEmails = (text) => String(text).replace(/[^\s<>(),;:"']+@[^\s<>(),;:"']+/g, '<redacted>');
 
 /**
  * @description Lambda function handler
@@ -56,7 +59,6 @@ async function handler(event, context) {
             coralogixEndpoint: process.env.coralogix_endpoint,
             requestTimeout: process.env.request_timeout,
             sender: process.env.sender,
-            recipient: process.env.recipient,
             region: process.env.AWS_REGION
         });
 
@@ -71,9 +73,9 @@ async function handler(event, context) {
             try {
                 responseBody = JSON.parse(result.body);
                 console.log('Parsed response body aggregations');
-            } catch (e) {
-                console.error('Failed to parse response body:', e);
-                throw e;
+            } catch {
+                // The parser's own message quotes the response, which holds report rows.
+                throw new Error('Failed to parse response body');
             }
         } else {
             responseBody = result.body;
@@ -85,7 +87,7 @@ async function handler(event, context) {
         console.log('Converting results to CSV');
         const csv = await new Promise((resolve, reject) => {
             const templateResult = jmespath.search(responseBody, process.env.template);
-            console.log('Data after JMESPath template:', JSON.stringify(templateResult));
+            console.log('Rows after JMESPath template:', Array.isArray(templateResult) ? templateResult.length : Number(Boolean(templateResult)));
 
             // If response is empty – exit function before attempting to convert to CSV and send email
             if (!templateResult || (Array.isArray(templateResult) && templateResult.length === 0)) {
@@ -96,7 +98,6 @@ async function handler(event, context) {
 
             jsonexport(templateResult, (error, csv) => {
                 if (error) {
-                    console.error('CSV conversion error:', error);
                     reject(error);
                 } else {
                     console.log('CSV generated, size:', csv.length);
@@ -130,9 +131,11 @@ async function handler(event, context) {
         console.log('Email sent successfully');
         return `Report sent successfully: ${JSON.stringify(info)}`;
     } catch (error) {
-        console.error('Error in handler:', error);
-        console.error('Error stack:', error.stack);
-        throw error;
+        console.error('Error in handler:', redactEmails(error.stack));
+        // A new error, so the runtime's own log of it carries no address either.
+        const redacted = new Error(redactEmails(error.message));
+        redacted.name = error.name;
+        throw redacted;
     }
 }
 
